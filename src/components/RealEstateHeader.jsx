@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { GoogleAuthProvider, signInWithPopup, getAuth } from 'firebase/auth';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, getAuth } from 'firebase/auth';
 import { initializeApp } from 'firebase/app';
 import { ToastContainer, toast } from 'react-toastify';
 import { FaUserCircle, FaBars } from 'react-icons/fa';
 import 'react-toastify/dist/ReactToastify.css';
 import headerImage from '../assets/header_img.png';
+import { API_URL } from '../config';
 
 // Firebase config
 const firebaseConfig = {
@@ -28,24 +29,27 @@ const RealEstateHeader = () => {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState(null);
+  const [searched, setSearched] = useState(false);
+  const [searchError, setSearchError] = useState(false);
 
   const navigate = useNavigate();
+  const isHome = useLocation().pathname === '/';
+  // The bar is only see-through on top of the home page photo
+  const solid = scrolled || !isHome;
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
-
-    const savedUser = localStorage.getItem('user');
-    if (savedUser) setUser(JSON.parse(savedUser));
   }, []);
+
+  // Firebase remembers who is signed in between visits
+  useEffect(() => onAuthStateChanged(auth, setUser), []);
 
   const handleGoogleLogin = async () => {
     try {
       const result = await signInWithPopup(auth, provider);
       const loggedInUser = result.user;
-      setUser(loggedInUser);
-      localStorage.setItem('user', JSON.stringify(loggedInUser));
       toast.success(`Welcome, ${loggedInUser.displayName}`, { position: 'top-right' });
     } catch (error) {
       console.error('Google sign-in error:', error);
@@ -55,16 +59,20 @@ const RealEstateHeader = () => {
 
   const handleSearch = async () => {
     setLoading(true);
+    setSearched(true);
+    setSearchError(false);
     try {
       const params = new URLSearchParams();
       if (category) params.append('category', category);
       if (location) params.append('location', location);
-      const res = await fetch(`https://stayeasy-backend.onrender.com/api/properties?${params.toString()}`);
+      const res = await fetch(`${API_URL}/api/properties?${params.toString()}`);
+      if (!res.ok) throw new Error(`Request failed with status ${res.status}`);
       const data = await res.json();
       setResults(data);
     } catch (error) {
       console.error('Search error:', error);
       setResults([]);
+      setSearchError(true);
     }
     setLoading(false);
   };
@@ -79,7 +87,7 @@ const RealEstateHeader = () => {
   return (
     <div className="font-sans">
       <ToastContainer />
-      <nav className={`fixed w-full z-50 transition-all duration-300 ${scrolled ? 'bg-white shadow-md py-3' : 'bg-transparent py-5'}`}>
+      <nav className={`fixed w-full z-50 transition-all duration-300 ${solid ? 'bg-white shadow-md py-3' : 'bg-transparent py-5'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
           <div className="text-3xl font-bold text-sky-600">StayEasy</div>
 
@@ -88,7 +96,7 @@ const RealEstateHeader = () => {
               <Link
                 key={item.name}
                 to={item.path}
-                className={`font-medium ${scrolled ? 'text-gray-700 hover:text-sky-500' : 'text-white hover:text-sky-200'}`}
+                className={`font-medium ${solid ? 'text-gray-700 hover:text-sky-500' : 'text-white hover:text-sky-200'}`}
               >
                 {item.name}
               </Link>
@@ -96,7 +104,7 @@ const RealEstateHeader = () => {
           </div>
 
           <div className="md:hidden">
-            <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="text-white text-2xl">
+            <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label="Menu" className={`text-2xl ${solid ? 'text-gray-700' : 'text-white'}`}>
               <FaBars />
             </button>
           </div>
@@ -105,7 +113,7 @@ const RealEstateHeader = () => {
             {!user ? (
               <button
                 onClick={handleGoogleLogin}
-                className={scrolled ? 'text-gray-700 hover:text-sky-500' : 'text-white hover:text-sky-200'}
+                className={solid ? 'text-gray-700 hover:text-sky-500' : 'text-white hover:text-sky-200'}
               >
                 Login
               </button>
@@ -154,7 +162,10 @@ const RealEstateHeader = () => {
         )}
       </nav>
 
-      {/* Hero Section + Search + Results */}
+      {/* Hero and search on the home page; other pages just clear the fixed bar */}
+      {!isHome ? (
+        <div className="h-20" />
+      ) : (
       <div
         className="relative min-h-screen flex items-center justify-center"
         style={{
@@ -195,9 +206,11 @@ const RealEstateHeader = () => {
                   className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-sky-400 focus:border-transparent"
                 >
                   <option value="">Select Category</option>
-                  <option value="Residential">Residential</option>
+                  <option value="Villa">Villa</option>
+                  <option value="Apartment">Apartment</option>
+                  <option value="Homestay">Homestay</option>
                   <option value="Commercial">Commercial</option>
-                  <option value="Vacation">Vacation</option>
+                  <option value="Warehouse">Warehouse</option>
                 </select>
               </div>
 
@@ -229,6 +242,8 @@ const RealEstateHeader = () => {
           <div className="mt-8">
             {loading ? (
               <div className="text-white text-center">Loading results...</div>
+            ) : searchError ? (
+              <div className="text-white text-center">We couldn't load properties. Please try again.</div>
             ) : results.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {results.map((property) => (
@@ -247,11 +262,12 @@ const RealEstateHeader = () => {
                 ))}
               </div>
             ) : (
-              <div className="text-white text-center mt-4">No properties found.</div>
+              searched && <div className="text-white text-center mt-4">No properties found.</div>
             )}
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 };

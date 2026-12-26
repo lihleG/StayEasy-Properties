@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { API_URL } from '../config';
 
-// Move this to an environment variable before you deploy:
-// Vite: import.meta.env.VITE_API_URL | Create React App: process.env.REACT_APP_API_URL
-const API_URL = 'http://localhost:5000';
 
 const HERO_IMAGE =
   'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=80';

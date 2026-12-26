@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_URL } from '../config';
 
 // CHECK THESE against your backend routes
-const LOGIN_URL = '/api/auth/login';
-const SIGNUP_URL = '/api/auth/register';
+const LOGIN_URL = `${API_URL}/api/auth/login`;
+const SIGNUP_URL = `${API_URL}/api/auth/register`;
 const GOOGLE_AUTH_URL = 'http://localhost:5100/auth/google';
 
 const EMPTY_FORM = { name: '', email: '', password: '' };

@@ -1,17 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_URL } from '../config';
 
-// Keep this the same as in your other components
-const API_URL = 'http://localhost:5000';
 const MAX_IMAGE_MB = 5;
-const TYPES = ['Apartment', 'Villa', 'Warehouse', 'Commercial', 'General'];
+// Must match the categories in the backend's Property model
+const CATEGORIES = [
+  'Apartment', 'Villa', 'House', 'Penthouse', 'Mansion', 'Bungalow',
+  'Condo', 'Chalet', 'Homestay', 'Commercial', 'Warehouse',
+];
 
 const EMPTY_FORM = {
   title: '',
   description: '',
   location: '',
   price: '',
-  type: '',
+  category: '',
   purpose: 'sale',
   image: null,
 };
@@ -143,11 +146,11 @@ const Dashboard = () => {
             </div>
 
             <div className="grid md:grid-cols-2 gap-4">
-              <Field label="Property Type" id="type">
-                <select id="type" name="type" value={form.type} onChange={handleChange} className={inputClass}>
+              <Field label="Property Type" id="category">
+                <select id="category" name="category" value={form.category} onChange={handleChange} className={inputClass}>
                   <option value="">Select type</option>
-                  {TYPES.map((type) => (
-                    <option key={type} value={type}>{type}</option>
+                  {CATEGORIES.map((category) => (
+                    <option key={category} value={category}>{category}</option>
                   ))}
                 </select>
               </Field>
@@ -185,11 +188,6 @@ const Dashboard = () => {
           </fieldset>
         </form>
       </div>
-    </div>
-  );
-};
-
-export default Dashboard;
     </div>
   );
 };

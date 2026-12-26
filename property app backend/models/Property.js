@@ -18,11 +18,16 @@ const propertySchema = new mongoose.Schema({
   price: { 
     type: Number, 
     required: [true, 'Property price is required'],
-    min: [10000, 'Price must be at least $10,000']
+    min: [1, 'Price must be more than zero']
   },
   location: { 
     type: String, 
     required: [true, 'Property location is required'] 
+  },
+  purpose: {
+    type: String,
+    enum: ['sale', 'rent'],
+    default: 'sale'
   },
   image: { 
     type: String,
